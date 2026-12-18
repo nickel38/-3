@@ -39,3 +39,22 @@ def encode(row):
         word |= value << offset
         offset += width
     return word.to_bytes(size(widths), "little")
+
+
+def decode(memory, pc, end):
+    """Прочитать команду из общей памяти и вернуть адрес следующей."""
+    opcode = memory[pc] & ((1 << OP_BITS) - 1)
+    if opcode not in BY_OPCODE:
+        raise ValueError(f"адрес {pc}: неизвестный код {opcode}")
+    widths = BY_OPCODE[opcode]
+    next_pc = pc + size(widths)
+    if next_pc > end:
+        raise ValueError(f"адрес {pc}: неполная команда")
+    bits = int.from_bytes(memory[pc:next_pc], "little") >> OP_BITS
+    fields = [opcode]
+    for width in widths:
+        fields.append(bits & ((1 << width) - 1))
+        bits >>= width
+    if bits:
+        raise ValueError(f"адрес {pc}: ненулевые резервные биты")
+    return tuple(fields), next_pc
