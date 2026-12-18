@@ -22,3 +22,20 @@ FORMATS = {
     "STORE": Format(3, (ADDRESS_BITS, REG_BITS)),
     "SHR": Format(0, (REG_BITS, REG_BITS, ADDRESS_BITS)),
 }
+BY_OPCODE = {fmt.opcode: fmt.widths for fmt in FORMATS.values()}
+
+
+def size(widths):
+    """Округлить длину команды вверх до целого числа байтов."""
+    return (OP_BITS + sum(widths) + BYTE_BITS - 1) // BYTE_BITS
+
+
+def encode(row):
+    """Упаковать проверенные поля начиная с младшего бита."""
+    word, *args = row
+    widths = BY_OPCODE[word]
+    offset = OP_BITS
+    for value, width in zip(args, widths):
+        word |= value << offset
+        offset += width
+    return word.to_bytes(size(widths), "little")

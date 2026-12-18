@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from .isa import FORMATS
+from .isa import FORMATS, MEMORY_SIZE, encode
 
 
 def parse_row(row):
@@ -51,12 +51,25 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("source", type=Path)
     cli.add_argument("output", type=Path)
-    cli.add_argument("--fields", "--test", action="store_true")
+    cli.add_argument("--fields", action="store_true")
+    cli.add_argument("--test", action="store_true")
     args = cli.parse_args()
     try:
         program = parse(args.source.read_text(encoding="utf-8"))
         if args.fields:
             show_fields(program)
+        chunks = [encode(row) for row in program]
+        code = b"".join(chunks)
+        if len(code) > MEMORY_SIZE:
+            raise ValueError("программа превышает объём памяти")
+        if args.output.resolve() == args.source.resolve():
+            raise ValueError("укажите другой выходной файл")
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_bytes(code)
+        if args.test:
+            for chunk in chunks:
+                print(", ".join(f"0x{byte:02X}" for byte in chunk))
+        print(f"Ассемблировано команд: {len(program)}")
     except (OSError, ValueError, yaml.YAMLError) as error:
         cli.error(str(error))
 

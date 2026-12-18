@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from src.assembler import parse
+from src.isa import encode
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 SPEC = (EXAMPLES / "spec.yaml").read_text(encoding="utf-8")
@@ -20,3 +21,8 @@ class AssemblerTests(unittest.TestCase):
                     "SHR, 0, 0", "LOAD, 1, 256", "LOAD, 0, true", "BAD"):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 parse(f"- [{row}]")
+
+    def test_bytes(self):
+        expected = ["AF A6 00", "46 10", "E3 5E 00 30", "00 DA 61 00 00"]
+        self.assertEqual([encode(row) for row in parse(SPEC)],
+                         [bytes.fromhex(item) for item in expected])
