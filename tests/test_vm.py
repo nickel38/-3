@@ -41,3 +41,7 @@ class MachineTests(unittest.TestCase):
         for data in [b"", b"\xff", b"\x0f", b"\x06\x80"]:
             with self.subTest(data=data), self.assertRaises(ValueError):
                 run(data)
+
+    def test_shift(self):
+        memory = example("shift.yaml")
+        self.assertEqual(list(memory[782:784]), [212, 26])

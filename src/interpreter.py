@@ -16,8 +16,9 @@ def execute(row, registers, memory):
         registers[c] = memory[registers[b]]
     elif opcode == FORMATS["STORE"].opcode:
         memory[b] = registers[c]
-    else:
-        raise ValueError("операция пока не реализована")
+    elif opcode == FORMATS["SHR"].opcode:
+        address, = extra
+        registers[c] = memory[address] >> registers[b]
 
 
 def run(code):
